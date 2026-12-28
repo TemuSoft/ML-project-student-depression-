@@ -1,0 +1,14 @@
+Column,Description,Data_Type,Unique_Values,Missing_Values,Role
+Gender,Gender of the respondent,str,2,0,Independent Variable
+Age,Age of the student in years,int64,12,0,Independent Variable
+Family_background,Economic or class status of the family,str,3,0,Independent Variable
+Relationship_status,Romantic relationship status,str,3,0,Independent Variable
+Marital_status,Marital status of the respondent,str,3,0,Independent Variable
+Living_style,Current living arrangement,str,2,0,Independent Variable
+Current_semester,Current academic semester,int64,14,0,Independent Variable
+CGPA,Cumulative Grade Point Average,float64,169,0,Independent Variable
+friend_circle,Whether the respondent has an active friend circle,str,2,0,Independent Variable
+Health_condition,General physical health condition,str,4,0,Independent Variable
+Cost_without_study,Estimated living expenses excluding educational fees,int64,1970,0,Independent Variable
+Home_division,Home region or division of the respondent,str,8,0,Independent Variable
+Depression,Target variable indicating recorded depression status,str,2,0,Target
