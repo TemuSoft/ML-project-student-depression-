@@ -24,28 +24,25 @@ jupyter notebook
 
 
 
-Execution order
-Although the complete project looks large, you don't need to do everything simultaneously.
+Execution order to divide work in milestones instead of doing everything simultaneously.
 
-I would divide your work into these milestones:
 1. Milestone 1 – Dataset understanding
-   
    Download the dataset, inspect it, understand its columns, and document its characteristics.
+
 2. Milestone 2 – Data exploration and preprocessing
-   
    Complete EDA, visualizations, data cleaning, encoding, scaling, and splitting.
+
 3. Milestone 3 – Initial model development
-   
    Implement and train all five classification algorithms.
+
 4. Milestone 4 – Evaluation and improvement
-   
    Compare models, tune parameters, perform cross-validation, and investigate errors.
+
 5. Milestone 5 – Additional experiments
-   
    Explore feature importance, K-means, and Hierarchical Clustering.
+
 6. Milestone 6 – Documentation
-   
    Write the five chapters, insert actual results, and prepare references.
+
 7. Milestone 7 – Presentation
-   
    Prepare slides, demonstrate your work, and practice answering questions.

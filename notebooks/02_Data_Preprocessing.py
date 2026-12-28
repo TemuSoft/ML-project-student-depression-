@@ -91,8 +91,8 @@ if duplicate_count > 0:
 # print("Shape after duplicate handling:", df.shape)
     
 # (6) Validate data types and values
-    categorical_columns = df.select_dtypes(
-    include=["object", "category"]
+categorical_columns = df.select_dtypes(
+    include=["object", "string", "category"]
 ).columns
 
 for column in categorical_columns:
@@ -166,7 +166,7 @@ numeric_features = X.select_dtypes(
 ).columns.tolist()
 
 categorical_features = X.select_dtypes(
-    include=["object", "category", "bool"]
+    include=["object", "string", "category", "bool"]
 ).columns.tolist()
 
 print("Numerical features:")

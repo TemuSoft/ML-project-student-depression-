@@ -1,0 +1,5 @@
+,Age,Age,Age,Age,Age,Current_semester,Current_semester,Current_semester,Current_semester,Current_semester,CGPA,CGPA,CGPA,CGPA,CGPA,Cost_without_study,Cost_without_study,Cost_without_study,Cost_without_study,Cost_without_study
+,mean,median,std,min,max,mean,median,std,min,max,mean,median,std,min,max,mean,median,std,min,max
+Depression,,,,,,,,,,,,,,,,,,,,
+No,22.660741648789458,23.0,2.004397449882841,17,28,5.429053018694453,5.0,2.5710817977294123,0,13,3.4352712228011035,3.5,0.3764860337239016,2.25,4.0,11169.578302175913,9300.0,6737.384151668682,0,32000
+Yes,22.50624479600333,23.0,2.069259763786309,17,28,5.3255620316403,5.0,2.59802893966892,0,12,3.3515736885928393,3.42,0.40321243959043,2.25,4.0,11442.398834304746,10000.0,6366.92292437762,0,30634
