@@ -1,0 +1,6 @@
+Model,Best_CV_F1,Best_CV_Precision,Best_CV_Recall,Best_CV_ROC_AUC,Tuning_Time_Seconds,Best_Parameters
+Decision Tree,0.9864873741297571,0.9865949746312419,0.9864745250431779,0.9914216714145805,8.15,"{'classifier__class_weight': None, 'classifier__criterion': 'entropy', 'classifier__max_depth': None, 'classifier__min_samples_leaf': 2}"
+KNN,0.9271384910373897,0.9550128933088041,0.901138816925734,0.9899685481723013,9.74,"{'classifier__n_neighbors': 11, 'classifier__p': 1, 'classifier__weights': 'distance'}"
+Naive Bayes,0.9017149605206456,0.8857372655929489,0.9188471502590673,0.9816440706496206,0.68,{'classifier__var_smoothing': 1e-09}
+ANN,0.9716333641299283,0.9810837807654227,0.9625377806563039,0.9968724668142326,11.62,"{'classifier__alpha': 0.0001, 'classifier__hidden_layer_sizes': (64, 32), 'classifier__learning_rate_init': 0.01}"
+SVM,0.9790737222287366,0.9853072471755304,0.9729436528497409,0.9968920085330104,29.9,"{'classifier__C': 10, 'classifier__class_weight': None, 'classifier__gamma': 'scale', 'classifier__kernel': 'rbf'}"

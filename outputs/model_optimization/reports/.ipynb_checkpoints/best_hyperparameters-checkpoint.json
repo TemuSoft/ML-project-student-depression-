@@ -1,0 +1,30 @@
+{
+    "Decision Tree": {
+        "classifier__class_weight": null,
+        "classifier__criterion": "entropy",
+        "classifier__max_depth": null,
+        "classifier__min_samples_leaf": 2
+    },
+    "KNN": {
+        "classifier__n_neighbors": 11,
+        "classifier__p": 1,
+        "classifier__weights": "distance"
+    },
+    "Naive Bayes": {
+        "classifier__var_smoothing": 1e-09
+    },
+    "ANN": {
+        "classifier__alpha": 0.0001,
+        "classifier__hidden_layer_sizes": [
+            64,
+            32
+        ],
+        "classifier__learning_rate_init": 0.01
+    },
+    "SVM": {
+        "classifier__C": 10,
+        "classifier__class_weight": null,
+        "classifier__gamma": "scale",
+        "classifier__kernel": "rbf"
+    }
+}
