@@ -574,29 +574,32 @@ importance_df.to_csv(
 
 
 # (15) Visualize features importance
-plt.figure(figsize=(10, 6))
+fig, ax = plt.subplots(figsize=(10, 6))
 
 sns.barplot(
     data=importance_df,
     x="Importance_Mean",
-    y="Feature"
+    y="Feature",
+    ax=ax
 )
 
-plt.title(
+ax.set_title(
     f"Permutation Feature Importance - {best_model_name}"
 )
 
-plt.xlabel("Mean Reduction in F1-score")
-plt.ylabel("Feature")
+ax.set_xlabel("Mean Reduction in F1-score")
+ax.set_ylabel("Feature")
 
-plt.tight_layout()
+fig.tight_layout()
 
-plt.savefig(
+fig.savefig(
     VISUALIZATION_DIR / "permutation_feature_importance.png",
-    dpi=300
+    dpi=300,
+    bbox_inches="tight"
 )
 
 plt.show()
+plt.close(fig)
 
 # Interpretation:
 # - Higher positive importance means the feature contributes more to the model's predictive performance.
@@ -653,30 +656,33 @@ class_performance_df.to_csv(
 
 
 # (17) Visualize positive-class recall
-plt.figure(figsize=(9, 5))
+fig, ax = plt.subplots(figsize=(9, 5))
 
 sns.barplot(
     data=class_performance_df,
     x="Model",
     y="Yes_Recall",
     hue="Model",
-    legend=False
+    legend=False,
+    ax=ax
 )
 
-plt.title("Recall for the Yes Class")
-plt.xlabel("Model")
-plt.ylabel("Recall")
-plt.ylim(0, 1)
+ax.set_title("Recall for the Yes Class")
+ax.set_xlabel("Model")
+ax.set_ylabel("Recall")
+ax.set_ylim(0, 1)
 
-plt.xticks(rotation=20)
-plt.tight_layout()
+ax.tick_params(axis="x", rotation=20)
+fig.tight_layout()
 
-plt.savefig(
+fig.savefig(
     VISUALIZATION_DIR / "positive_class_recall.png",
-    dpi=300
+    dpi=300,
+    bbox_inches="tight"
 )
 
 plt.show()
+plt.close(fig)
 
 # We already tested class_weight="balanced" as part of the Decision Tree and SVM searches. The comparison above helps us see whether the optimized models are identifying the Yes class effectively.
 
@@ -737,50 +743,54 @@ cluster_results.to_csv(
 
 
 # (20) Elbow method visualization
-plt.figure(figsize=(8, 5))
+fig, ax = plt.subplots(figsize=(8, 5))
 
-plt.plot(
+ax.plot(
     cluster_results["Number_of_Clusters"],
     cluster_results["Inertia"],
     marker="o"
 )
 
-plt.title("K-means Elbow Method")
-plt.xlabel("Number of Clusters")
-plt.ylabel("Inertia")
+ax.set_title("K-means Elbow Method")
+ax.set_xlabel("Number of Clusters")
+ax.set_ylabel("Inertia")
 
-plt.tight_layout()
+fig.tight_layout()
 
-plt.savefig(
+fig.savefig(
     VISUALIZATION_DIR / "kmeans_elbow.png",
-    dpi=300
+    dpi=300,
+    bbox_inches="tight"
 )
 
 plt.show()
+plt.close(fig)
 
 
 
 # (21) Silhouette score visualization
-plt.figure(figsize=(8, 5))
+fig, ax = plt.subplots(figsize=(8, 5))
 
-plt.plot(
+ax.plot(
     cluster_results["Number_of_Clusters"],
     cluster_results["Silhouette_Score"],
     marker="o"
 )
 
-plt.title("K-means Silhouette Score")
-plt.xlabel("Number of Clusters")
-plt.ylabel("Silhouette Score")
+ax.set_title("K-means Silhouette Score")
+ax.set_xlabel("Number of Clusters")
+ax.set_ylabel("Silhouette Score")
 
-plt.tight_layout()
+fig.tight_layout()
 
-plt.savefig(
+fig.savefig(
     VISUALIZATION_DIR / "kmeans_silhouette.png",
-    dpi=300
+    dpi=300,
+    bbox_inches="tight"
 )
 
 plt.show()
+plt.close(fig)
 
 
 
@@ -909,27 +919,30 @@ hierarchical_df.to_csv(
 
 
 # (26) Visualize hierarchical clustering results
-plt.figure(figsize=(8, 5))
+fig, ax = plt.subplots(figsize=(8, 5))
 
 sns.lineplot(
     data=hierarchical_df,
     x="Number_of_Clusters",
     y="Silhouette_Score",
-    marker="o"
+    marker="o",
+    ax=ax
 )
 
-plt.title("Hierarchical Clustering Comparison")
-plt.xlabel("Number of Clusters")
-plt.ylabel("Silhouette Score")
+ax.set_title("Hierarchical Clustering Comparison")
+ax.set_xlabel("Number of Clusters")
+ax.set_ylabel("Silhouette Score")
 
-plt.tight_layout()
+fig.tight_layout()
 
-plt.savefig(
+fig.savefig(
     VISUALIZATION_DIR / "hierarchical_clustering_comparison.png",
-    dpi=300
+    dpi=300,
+    bbox_inches="tight"
 )
 
 plt.show()
+plt.close(fig)
 
 
 # (27) Fit and save the selected hierachical model
@@ -1031,6 +1044,3 @@ with open(report_path, "w", encoding="utf-8") as file:
     )
 
 print("Milestone 6 report generated:", report_path)
-
-
-
