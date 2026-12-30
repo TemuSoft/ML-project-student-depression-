@@ -77,26 +77,6 @@
 | ANN           |         0.9863 |      0.9954 |          0.9872 |       0.9625 |   0.9747 |              0.979  |
 | SVM           |         0.9939 |      0.9923 |          0.9793 |       0.9833 |   0.9813 |              0.9878 |
 
-## 8. K-means Clustering
-
-|   Number_of_Clusters |   Inertia |   Silhouette_Score |
-|---------------------:|----------:|-------------------:|
-|                    2 |   26182.9 |             0.1097 |
-|                    3 |   24023.5 |             0.1062 |
-|                    4 |   22446.2 |             0.1057 |
-|                    5 |   21412.5 |             0.1049 |
-|                    6 |   20524.7 |             0.0972 |
-
-## 9. Hierarchical Clustering
-
-|   Number_of_Clusters |   Silhouette_Score |
-|---------------------:|-------------------:|
-|                    2 |             0.0951 |
-|                    3 |             0.0978 |
-|                    4 |             0.0783 |
-|                    5 |             0.0705 |
-|                    6 |             0.0641 |
-
 ## 10. Limitations
 
 - Findings describe the supplied dataset and do not establish causation.
