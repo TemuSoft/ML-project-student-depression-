@@ -1,21 +1,15 @@
 # Exploratory Data Analysis Report
 
-## 1. Dataset Overview
+- Records: 4464 | Columns: 13 | Target: Depression
 
-- Total records: 4464
-- Total columns: 13
-- Numerical features: 4
-- Categorical features: 8
-- Target variable: Depression
-
-## 2. Target Distribution
+## Target Distribution
 
 | Depression   |   Count |   Percentage |
 |:-------------|--------:|-------------:|
 | No           |    3263 |         73.1 |
 | Yes          |    1201 |         26.9 |
 
-## 3. Numerical Summary
+## Numerical Summary
 
 |                    |   count |      mean |      std |   min |     25% |     50% |     75% |   max |   median |    variance |
 |:-------------------|--------:|----------:|---------:|------:|--------:|--------:|--------:|------:|---------:|------------:|
@@ -23,8 +17,6 @@
 | Current_semester   |    4464 |     5.401 |    2.578 |  0    |    3    |    5    |     7   |    13 |     5    | 6.649       |
 | CGPA               |    4464 |     3.413 |    0.386 |  2.25 |    3.15 |    3.49 |     3.7 |     4 |     3.49 | 0.149       |
 | Cost_without_study |    4464 | 11243     | 6640.14  |  0    | 6100    | 9500    | 15439   | 32000 |  9500    | 4.40915e+07 |
-
-## 4. Categorical Features
 
 ### Gender
 
@@ -93,10 +85,5 @@
 | Barisal         |     355 |
 | Mymensingh      |     338 |
 
-## 5. EDA Limitations and Notes
-
-- Results describe this dataset and do not establish causation.
-- Target labels represent recorded dataset labels, not clinical diagnoses.
-- Category percentages should be interpreted alongside sample counts.
-- Numerical correlation does not capture all relationships.
-- No feature has been removed based solely on EDA findings.
+## Limitations
+- Descriptive associations only; not clinical diagnoses or causation.

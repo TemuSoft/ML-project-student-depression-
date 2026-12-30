@@ -1,400 +1,93 @@
 # %%
-# (1) Import libraries and configure paths
+# (1)-(4) Configure EDA, load data, numerical & target summaries
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-
 from common import (
-    DATA_PATH,
-    OUTPUTS_ROOT,
-    TARGET,
-    NUMERIC_FEATURES,
-    CATEGORICAL_FEATURES,
-    ensure_dirs,
-    load_dataset
+    CATEGORICAL_FEATURES, DATA_PATH, NUMERIC_FEATURES, OUTPUTS_ROOT, TARGET,
+    ensure_dirs, load_dataset, plot_bar_counts, save_plot,
 )
 
-pd.set_option("display.max_columns", None)
-pd.set_option("display.max_rows", 100)
-
+OUTPUT_DIR = OUTPUTS_ROOT / "exploratory_data_analysis"
+for sub in ("reports", "statistics", "visualizations"):
+    ensure_dirs(OUTPUT_DIR / sub)
 sns.set_theme(style="whitegrid")
 
-# Project directories
-OUTPUT_DIR = OUTPUTS_ROOT / "exploratory_data_analysis"
-ensure_dirs(
-    OUTPUT_DIR / "reports",
-    OUTPUT_DIR / "statistics",
-    OUTPUT_DIR / "visualizations"
-)
-
-print("EDA environment configured successfully.")
-
-
-
-# %%
-# (2) Load and inspect the dataset
 df = load_dataset(DATA_PATH)
-
-print("Dataset shape:", df.shape)
-
-display(df.head())
-
-print("\nNumerical features:")
-print(NUMERIC_FEATURES)
-
-print("\nCategorical features:")
-print(CATEGORICAL_FEATURES)
-
-
-
-# %%
-# (3) Numerical descriptive statistics
 numerical_summary = df[NUMERIC_FEATURES].describe().T
 numerical_summary["median"] = df[NUMERIC_FEATURES].median()
 numerical_summary["variance"] = df[NUMERIC_FEATURES].var()
-
-display(numerical_summary)
-
-numerical_summary.to_csv(
-    OUTPUT_DIR / "statistics" / "numerical_summary.csv"
-)
-
-
-
-# %%
-# (4) Target variable distribution
-target_counts = df[TARGET].value_counts()
-
-target_percentages = (
-    df[TARGET].value_counts(normalize=True) * 100
-).round(2)
+numerical_summary.to_csv(OUTPUT_DIR / "statistics" / "numerical_summary.csv")
 
 target_summary = pd.DataFrame({
-    "Count": target_counts,
-    "Percentage": target_percentages
+    "Count": df[TARGET].value_counts(),
+    "Percentage": (df[TARGET].value_counts(normalize=True) * 100).round(2),
 })
-
-display(target_summary)
-
-target_summary.to_csv(
-    OUTPUT_DIR / "statistics" / "target_distribution.csv"
-)
+target_summary.to_csv(OUTPUT_DIR / "statistics" / "target_distribution.csv")
 
 plt.figure(figsize=(7, 5))
-
-ax = sns.countplot(
-    data=df,
-    x=TARGET,
-    hue=TARGET,
-    order=["No", "Yes"],
-    legend=False
-)
-
-plt.title("Distribution of Depression Labels")
-plt.xlabel("Depression")
-plt.ylabel("Number of Students")
-
+ax = sns.countplot(data=df, x=TARGET, hue=TARGET, order=["No", "Yes"], legend=False)
 for container in ax.containers:
     ax.bar_label(container)
-
-plt.tight_layout()
-
-plt.savefig(
-    OUTPUT_DIR / "visualizations" / "target_distribution.png",
-    dpi=300
-)
-
-plt.show()
-
-
+plt.title("Distribution of Depression Labels")
+save_plot(OUTPUT_DIR / "visualizations" / "target_distribution.png")
 
 # %%
-# (5) Distribution of categorical variables
-for column in CATEGORICAL_FEATURES:
+# (5)-(8) Univariate distributions and bivariate comparisons vs target
+for col in CATEGORICAL_FEATURES:
+    vc = df[col].value_counts()
+    plot_bar_counts(vc.values, vc.index, f"Distribution of {col}", "Number of Records", col, OUTPUT_DIR / "visualizations" / f"{col}_distribution.png", figsize=(9, 5))
 
-    plt.figure(figsize=(9, 5))
-
-    order = df[column].value_counts().index
-
-    ax = sns.countplot(
-        data=df,
-        y=column,
-        hue=column,
-        order=order,
-        legend=False
-    )
-
-    plt.title(f"Distribution of {column}")
-    plt.xlabel("Number of Records")
-    plt.ylabel(column)
-
-    for container in ax.containers:
-        ax.bar_label(container)
-
-    plt.tight_layout()
-
-    plt.savefig(
-        OUTPUT_DIR / "visualizations" / f"{column}_distribution.png",
-        dpi=300
-    )
-
-    plt.show()
-
-
-
-# %%
-# (6) Distribution of numerical variables
-for column in NUMERIC_FEATURES:
-
-    plt.figure(figsize=(8, 5))
-
-    sns.histplot(
-        data=df,
-        x=column,
-        kde=True,
-        bins=20
-    )
-
-    plt.title(f"Distribution of {column}")
-    plt.xlabel(column)
-    plt.ylabel("Frequency")
-
-    plt.tight_layout()
-
-    plt.savefig(
-        OUTPUT_DIR / "visualizations" / f"{column}_histogram.png",
-        dpi=300
-    )
-
-    plt.show()
-
-# For Current_semester, a count plot can also be useful because semester values are discrete:
-plt.figure(figsize=(9, 5))
-
-sns.countplot(
-    data=df,
-    x="Current_semester",
-    hue="Current_semester",
-    order=sorted(df["Current_semester"].unique()),
-    legend=False
-)
-
-plt.title("Student Distribution by Current Semester")
-plt.xlabel("Current Semester")
-plt.ylabel("Number of Records")
-
-plt.tight_layout()
-
-plt.savefig(
-    OUTPUT_DIR / "visualizations" / "semester_distribution.png",
-    dpi=300
-)
-
-plt.show()
-
-
-
-# %%
-# (7) Categorical features versus target
-for column in CATEGORICAL_FEATURES:
-
-    cross_tab = pd.crosstab(
-        df[column],
-        df[TARGET],
-        normalize="index"
-    ) * 100
-
-    display(cross_tab.round(2))
-
-    cross_tab.to_csv(
-        OUTPUT_DIR / "statistics" / f"{column}_vs_depression.csv"
-    )
-
-    cross_tab.plot(
-        kind="bar",
-        stacked=True,
-        figsize=(9, 5)
-    )
-
-    plt.title(f"{column} vs Depression")
-    plt.xlabel(column)
-    plt.ylabel("Percentage of Records")
+    # Interpret percentages alongside group counts; association is not causation.
+    cross_tab = pd.crosstab(df[col], df[TARGET], normalize="index") * 100
+    cross_tab.to_csv(OUTPUT_DIR / "statistics" / f"{col}_vs_depression.csv")
+    cross_tab.plot(kind="bar", stacked=True, figsize=(9, 5))
+    plt.title(f"{col} vs Depression")
     plt.legend(title="Depression", bbox_to_anchor=(1.02, 1))
+    save_plot(OUTPUT_DIR / "visualizations" / f"{col}_vs_depression.png")
 
-    plt.tight_layout()
-
-    plt.savefig(
-        OUTPUT_DIR / "visualizations" / f"{column}_vs_depression.png",
-        dpi=300
-    )
-
-    plt.show()
-
-# How to interpret these charts:
-# Suppose a category has:
-# - 60% No
-# - 40% Yes
-# This means that 40% of the observations in that category have the recorded Yes label.
-# It does not mean that belonging to that category causes depression.
-# Also, inspect the number of records in each category. A high percentage from a very small group can be misleading.
-
-
-
-# %%
-# (8) Numerical features versus target
-for column in NUMERIC_FEATURES:
+for col in NUMERIC_FEATURES:
+    plt.figure(figsize=(8, 5))
+    sns.histplot(data=df, x=col, kde=True, bins=20)
+    plt.title(f"Distribution of {col}")
+    save_plot(OUTPUT_DIR / "visualizations" / f"{col}_histogram.png")
 
     plt.figure(figsize=(8, 5))
+    sns.boxplot(data=df, x=TARGET, y=col, hue=TARGET, order=["No", "Yes"], legend=False)
+    plt.title(f"{col} vs Depression")
+    save_plot(OUTPUT_DIR / "visualizations" / f"{col}_vs_depression_boxplot.png")
 
-    sns.boxplot(
-        data=df,
-        x=TARGET,
-        y=column,
-        hue=TARGET,
-        order=["No", "Yes"],
-        legend=False
-    )
-
-    plt.title(f"{column} vs Depression")
-    plt.xlabel("Depression")
-    plt.ylabel(column)
-
-    plt.tight_layout()
-
-    plt.savefig(
-        OUTPUT_DIR / "visualizations" / f"{column}_vs_depression_boxplot.png",
-        dpi=300
-    )
-
-    plt.show()
-
-# What to investigate:
-# - Are the median values different between the two groups?
-# - Is the distribution spread different?
-# - Are there extreme observations?
-# - Do the two groups overlap substantially?
-
-
+plt.figure(figsize=(9, 5))
+sns.countplot(data=df, x="Current_semester", hue="Current_semester", order=sorted(df["Current_semester"].unique()), legend=False)
+plt.title("Student Distribution by Current Semester")
+save_plot(OUTPUT_DIR / "visualizations" / "semester_distribution.png")
 
 # %%
-# (9) Numerical feature correlation
-correlation_matrix = df[NUMERIC_FEATURES].corr()
-
-display(correlation_matrix.round(3))
-
-correlation_matrix.to_csv(
-    OUTPUT_DIR / "statistics" / "correlation_matrix.csv"
-)
-
+# (9)-(12) Correlations, group comparisons, cross-tabs, and report
+corr = df[NUMERIC_FEATURES].corr()
+corr.to_csv(OUTPUT_DIR / "statistics" / "correlation_matrix.csv")
 plt.figure(figsize=(9, 7))
-
-sns.heatmap(
-    correlation_matrix,
-    annot=True,
-    cmap="coolwarm",
-    fmt=".2f",
-    linewidths=0.5
-)
-
+sns.heatmap(corr, annot=True, cmap="coolwarm", fmt=".2f", linewidths=0.5)
 plt.title("Correlation Between Numerical Features")
+save_plot(OUTPUT_DIR / "visualizations" / "correlation_heatmap.png")
 
-plt.tight_layout()
-
-plt.savefig(
-    OUTPUT_DIR / "visualizations" / "correlation_heatmap.png",
-    dpi=300
-)
-
-plt.show()
-
-
-
-# %%
-# (10) Numerical group comparison
-group_summary = df.groupby(TARGET)[NUMERIC_FEATURES].agg(
-    ["mean", "median", "std", "min", "max"]
-)
-
-display(group_summary)
-
-group_summary.to_csv(
+df.groupby(TARGET)[NUMERIC_FEATURES].agg(["mean", "median", "std", "min", "max"]).to_csv(
     OUTPUT_DIR / "statistics" / "numerical_comparison_by_depression.csv"
 )
 
-
-
-# %%
-# (11) Examine relationship status and marital status together
-relationship_marital = pd.crosstab(
-    df["Relationship_status"],
-    df["Marital_status"]
-)
-
-display(relationship_marital)
-
-relationship_marital.to_csv(
-    OUTPUT_DIR / "statistics" / "relationship_vs_marital_status.csv"
-)
-
+rel_mar = pd.crosstab(df["Relationship_status"], df["Marital_status"])
+rel_mar.to_csv(OUTPUT_DIR / "statistics" / "relationship_vs_marital_status.csv")
 plt.figure(figsize=(8, 5))
-
-sns.heatmap(
-    relationship_marital,
-    annot=True,
-    fmt="d",
-    cmap="Blues"
-)
-
+sns.heatmap(rel_mar, annot=True, fmt="d", cmap="Blues")
 plt.title("Relationship Status vs Marital Status")
-plt.tight_layout()
+save_plot(OUTPUT_DIR / "visualizations" / "relationship_vs_marital_status.png")
 
-plt.savefig(
-    OUTPUT_DIR / "visualizations" / "relationship_vs_marital_status.png",
-    dpi=300
-)
-
-plt.show()
-
-
-
-# %%
-# (12) Generate an automated EDA report
 report_path = OUTPUT_DIR / "reports" / "eda_summary_report.md"
-
-target_table = target_summary.to_markdown()
-numeric_table = numerical_summary.round(3).to_markdown()
-
-with open(report_path, "w", encoding="utf-8") as file:
-
-    file.write("# Exploratory Data Analysis Report\n\n")
-
-    file.write("## 1. Dataset Overview\n\n")
-    file.write(f"- Total records: {df.shape[0]}\n")
-    file.write(f"- Total columns: {df.shape[1]}\n")
-    file.write(f"- Numerical features: {len(NUMERIC_FEATURES)}\n")
-    file.write(f"- Categorical features: {len(CATEGORICAL_FEATURES)}\n")
-    file.write(f"- Target variable: {TARGET}\n\n")
-
-    file.write("## 2. Target Distribution\n\n")
-    file.write(target_table + "\n\n")
-
-    file.write("## 3. Numerical Summary\n\n")
-    file.write(numeric_table + "\n\n")
-
-    file.write("## 4. Categorical Features\n\n")
-
-    for column in CATEGORICAL_FEATURES:
-        file.write(f"### {column}\n\n")
-        file.write(df[column].value_counts().to_markdown())
-        file.write("\n\n")
-
-    file.write("## 5. EDA Limitations and Notes\n\n")
-    file.write(
-        "- Results describe this dataset and do not establish causation.\n"
-        "- Target labels represent recorded dataset labels, not clinical diagnoses.\n"
-        "- Category percentages should be interpreted alongside sample counts.\n"
-        "- Numerical correlation does not capture all relationships.\n"
-        "- No feature has been removed based solely on EDA findings.\n"
-    )
-
+with open(report_path, "w", encoding="utf-8") as f:
+    f.write(f"# Exploratory Data Analysis Report\n\n- Records: {df.shape[0]} | Columns: {df.shape[1]} | Target: {TARGET}\n\n")
+    f.write("## Target Distribution\n\n" + target_summary.to_markdown() + "\n\n")
+    f.write("## Numerical Summary\n\n" + numerical_summary.round(3).to_markdown() + "\n\n")
+    for col in CATEGORICAL_FEATURES:
+        f.write(f"### {col}\n\n" + df[col].value_counts().to_markdown() + "\n\n")
+    f.write("## Limitations\n- Descriptive associations only; not clinical diagnoses or causation.\n")
 print("EDA report generated:", report_path)

@@ -1,274 +1,65 @@
 # %%
-# (1) Import libraries and load dataset
-import pandas as pd
+# (1) Import libraries and configure paths
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-
 from common import (
-    DATA_PATH,
-    OUTPUTS_ROOT,
-    TARGET,
-    TARGET_MAPPING,
-    ensure_dirs,
-    load_dataset,
-    split_features_target,
-    get_train_test_split,
-    build_preprocessor
+    DATA_PATH, OUTPUTS_ROOT, TARGET, TARGET_MAPPING,
+    build_preprocessor, ensure_dirs, get_train_test_split, load_dataset, save_plot, split_features_target,
 )
 
-pd.set_option("display.max_columns", None)
-pd.set_option("display.max_rows", 100)
-
+OUTPUT_DIR = OUTPUTS_ROOT / "data_preprocessing"
+for sub in ("reports", "statistics", "visualizations", "processed_data"):
+    ensure_dirs(OUTPUT_DIR / sub)
 sns.set_theme(style="whitegrid")
 
-# Project paths
-OUTPUT_DIR = OUTPUTS_ROOT / "data_preprocessing"
-ensure_dirs(
-    OUTPUT_DIR / "reports",
-    OUTPUT_DIR / "statistics",
-    OUTPUT_DIR / "visualizations",
-    OUTPUT_DIR / "processed_data"
-)
-
-print("Environment configured successfully.")
-
-
-
 # %%
-# (2) Load the original dataset
-# We create df_original as a reference so we can compare the original and processed data.
+# (2)-(7) Load, inspect, audit missing/duplicates/outliers
 df_original = load_dataset(DATA_PATH)
 df = df_original.copy()
-print("Original dataset shape:", df.shape)
-display(df.head())
+print("Shape:", df.shape, "| Duplicates:", int(df.duplicated().sum()))
 
-
-
-# %%
-# (3) Initial inspection
-print("Dataset Information")
-print("-" * 50)
-
-print("Rows:", df.shape[0])
-print("Columns:", df.shape[1])
-
-print("\nData Types:")
-display(df.dtypes.to_frame("Data Type"))
-
-print("\nMissing Values:")
-display(df.isnull().sum().to_frame("Missing Values"))
-
-print("\nDuplicate Records:", df.duplicated().sum())
-
-print("\nTarget Distribution:")
-display(df[TARGET].value_counts(dropna=False))
-
-
-
-# %%
-# (4) Handle missing values
 missing_summary = pd.DataFrame({
     "Missing_Count": df.isnull().sum(),
-    "Missing_Percentage": (df.isnull().mean() * 100).round(2)
-})
+    "Missing_Percentage": (df.isnull().mean() * 100).round(2),
+}).sort_values("Missing_Percentage", ascending=False)
+missing_summary.to_csv(OUTPUT_DIR / "statistics" / "missing_values_before.csv")
 
-missing_summary = missing_summary.sort_values(
-    "Missing_Percentage",
-    ascending=False
-)
-
-display(missing_summary)
-
-missing_summary.to_csv(
-    OUTPUT_DIR / "statistics" / "missing_values_before.csv"
-)
-
-
-
-# %%
-# (5) Identify and handle duplicates
-duplicate_count = df.duplicated().sum()
-
-print("Duplicate records:", duplicate_count)
-
-if duplicate_count > 0:
-    display(df[df.duplicated(keep=False)].head(10))
-
-# If the duplicates are confirmed to be repeated records rather than legitimate repeated observations, remove them:
+# If duplicates are confirmed to be repeated records rather than legitimate observations, remove them:
 # df = df.drop_duplicates().reset_index(drop=True)
-# print("Shape after duplicate handling:", df.shape)
+# Standardize whitespace where appropriate without blindly lowercasing labels:
+# for col in df.select_dtypes(include=["object", "string", "category"]).columns:
+#     df[col] = df[col].apply(lambda x: x.strip() if isinstance(x, str) else x)
 
-
-
-# %%
-# (6) Validate data types and values
-categorical_columns = df.select_dtypes(
-    include=["object", "string", "category"]
-).columns
-
-for column in categorical_columns:
-    print(f"\n{column}")
-    print("-" * 40)
-    display(df[column].value_counts(dropna=False))
-
-# Standardize whitespace and letter casing where appropriate
-# Do not automatically convert every category to lowercase.
-# Preserve meaningful labels and standardize only where the values represent the same category.
-# for column in categorical_columns:
-#     df[column] = df[column].apply(
-#         lambda x: x.strip() if isinstance(x, str) else x
-#     )
-# print("Whitespace standardization completed.")
-
-
-
-# %%
-# (7) Validate numerical values and outliers
 numeric_columns = df.select_dtypes(include=np.number).columns
-display(df[numeric_columns].describe().T)
-
-# Visualize the numerical distributions
-# Important: A value outside the usual range is not automatically an error.
-# For example, an unusual CGPA or living expense may be a valid observation.
-# We should investigate the meaning and source before changing or removing it.
-for column in numeric_columns:
+for col in numeric_columns:
     plt.figure(figsize=(8, 4))
-
-    sns.boxplot(x=df[column])
-
-    plt.title(f"Outlier Inspection: {column}")
-    plt.tight_layout()
-
-    plt.savefig(
-        OUTPUT_DIR / "visualizations" / f"{column}_boxplot.png"
-    )
-
-    plt.show()
-
-
+    sns.boxplot(x=df[col])
+    plt.title(f"Outlier Inspection: {col}")
+    save_plot(OUTPUT_DIR / "visualizations" / f"{col}_boxplot.png")
 
 # %%
-# (8) Separate features and target
-# Check that the target has only the expected labels
-print("Unique target labels:")
-print(df[TARGET].unique())
-# If the labels are Yes and No, we can encode them as:
-# - No = 0
-# - Yes = 1
+# (8)-(13) Split, preprocess (train-only fit), verify, and save
 X, y = split_features_target(df, encode_target=True)
-
-print("Features shape:", X.shape)
-print("Target shape:", y.shape)
-print("Target mapping:", TARGET_MAPPING)
-print(y.value_counts())
-
-
-
-# %%
-# (9) Identify numerical and categorical features
-numeric_features = X.select_dtypes(
-    include=np.number
-).columns.tolist()
-
-categorical_features = X.select_dtypes(
-    include=["object", "string", "category", "bool"]
-).columns.tolist()
-
-print("Numerical features:")
-print(numeric_features)
-
-print("\nCategorical features:")
-print(categorical_features)
-
-
-
-# %%
-# (10) Split training and testing data
+numeric_features = X.select_dtypes(include=np.number).columns.tolist()
+categorical_features = X.select_dtypes(include=["object", "string", "category", "bool"]).columns.tolist()
 X_train, X_test, y_train, y_test = get_train_test_split(X, y)
 
-print("Training features:", X_train.shape)
-print("Testing features:", X_test.shape)
+preprocessor = build_preprocessor(numeric_features, categorical_features, sparse_threshold=0)
+X_train_proc = preprocessor.fit_transform(X_train)
+X_test_proc = preprocessor.transform(X_test)
+cols = preprocessor.get_feature_names_out()
 
-print("\nTraining target distribution:")
-print(y_train.value_counts(normalize=True).round(3))
+for name, arr, idx in [
+    ("X_train_processed.csv", X_train_proc, X_train.index),
+    ("X_test_processed.csv", X_test_proc, X_test.index),
+]:
+    dense = arr.toarray() if hasattr(arr, "toarray") else arr
+    out_df = pd.DataFrame(dense, columns=cols, index=idx)
+    print(name, "missing:", int(out_df.isnull().sum().sum()))
+    out_df.to_csv(OUTPUT_DIR / "processed_data" / name, index=False)
 
-print("\nTesting target distribution:")
-print(y_test.value_counts(normalize=True).round(3))
-
-
-
-# %%
-# (11) Build preprocessing pipeline
-preprocessor = build_preprocessor(
-    numeric_features=numeric_features,
-    categorical_features=categorical_features,
-    sparse_threshold=0
-)
-
-# Fit the preprocessing steps on training data only:
-X_train_processed = preprocessor.fit_transform(X_train)
-X_test_processed = preprocessor.transform(X_test)
-
-print("Training processed shape:", X_train_processed.shape)
-print("Testing processed shape:", X_test_processed.shape)
-
-
-
-# %%
-# (12) Verify preprocessing
-feature_names = preprocessor.get_feature_names_out()
-
-X_train_processed_df = pd.DataFrame(
-    X_train_processed.toarray()
-    if hasattr(X_train_processed, "toarray")
-    else X_train_processed,
-    columns=feature_names,
-    index=X_train.index
-)
-
-X_test_processed_df = pd.DataFrame(
-    X_test_processed.toarray()
-    if hasattr(X_test_processed, "toarray")
-    else X_test_processed,
-    columns=feature_names,
-    index=X_test.index
-)
-
-print(
-    "Missing values in processed training data:",
-    X_train_processed_df.isnull().sum().sum()
-)
-
-print(
-    "Missing values in processed testing data:",
-    X_test_processed_df.isnull().sum().sum()
-)
-
-display(X_train_processed_df.head())
-
-
-
-# %%
-# (13) Save preprocessed data
-X_train_processed_df.to_csv(
-    OUTPUT_DIR / "processed_data" / "X_train_processed.csv",
-    index=False
-)
-
-X_test_processed_df.to_csv(
-    OUTPUT_DIR / "processed_data" / "X_test_processed.csv",
-    index=False
-)
-
-y_train.to_csv(
-    OUTPUT_DIR / "processed_data" / "y_train.csv",
-    index=False
-)
-
-y_test.to_csv(
-    OUTPUT_DIR / "processed_data" / "y_test.csv",
-    index=False
-)
-
-print("Processed datasets saved successfully.")
+y_train.to_csv(OUTPUT_DIR / "processed_data" / "y_train.csv", index=False)
+y_test.to_csv(OUTPUT_DIR / "processed_data" / "y_test.csv", index=False)
+print("Processed datasets saved successfully. Mapping:", TARGET_MAPPING)

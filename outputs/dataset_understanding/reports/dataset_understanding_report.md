@@ -1,11 +1,9 @@
-
 # Student Depression Dataset
 ## Automated Dataset Understanding Report
 
-Generated: 2026-12-30 17:19:42
+Generated: 2026-12-30 17:50:12
 
 ## 1. Dataset Overview
-
 - Total records: 4,464
 - Total columns: 13
 - Numerical columns: 4
@@ -14,16 +12,12 @@ Generated: 2026-12-30 17:19:42
 - Total missing values: 0
 
 ## 2. Target Variable
-
-Target variable: Depression
-
 | Depression   |   Count |   Percentage |
 |:-------------|--------:|-------------:|
 | No           |    3263 |      73.0959 |
 | Yes          |    1201 |      26.9041 |
 
 ## 3. Column Information
-
 | Column              | Description                                           | Data_Type   |   Unique_Values |   Missing_Values | Role                 |
 |:--------------------|:------------------------------------------------------|:------------|----------------:|-----------------:|:---------------------|
 | Gender              | Gender of the respondent                              | str         |               2 |                0 | Independent Variable |
@@ -41,7 +35,6 @@ Target variable: Depression
 | Depression          | Target variable indicating recorded depression status | str         |               2 |                0 | Target               |
 
 ## 4. Numerical Statistics
-
 |                    |   count |        mean |         std |   min |     25% |     50% |     75% |   max |   median |   mode |    variance |   missing |
 |:-------------------|--------:|------------:|------------:|------:|--------:|--------:|--------:|------:|---------:|-------:|------------:|----------:|
 | Age                |    4464 |    22.6192  |    2.02298  | 17    |   21    |   23    |    24   |    28 |    23    |     23 | 4.09245     |         0 |
@@ -50,7 +43,6 @@ Target variable: Depression
 | Cost_without_study |    4464 | 11243       | 6640.14     |  0    | 6100    | 9500    | 15439   | 32000 |  9500    |  10000 | 4.40915e+07 |         0 |
 
 ## 5. Missing Value Analysis
-
 |                     |   Missing_Count |   Missing_Percentage |
 |:--------------------|----------------:|---------------------:|
 | Gender              |               0 |                    0 |
@@ -68,23 +60,11 @@ Target variable: Depression
 | Depression          |               0 |                    0 |
 
 ## 6. Categorical Features
-
 Gender, Family_background, Relationship_status, Marital_status, Living_style, friend_circle, Health_condition, Home_division, Depression
 
 ## 7. Dataset Source
-
-Kaggle:
-https://www.kaggle.com/datasets/mkhoirulmustaqim/student-depression-detection-dataset
-
-Original publication:
-Mendeley Data - Obaidul Haque and Samiul Alom.
+Kaggle: https://www.kaggle.com/datasets/mkhoirulmustaqim/student-depression-detection-dataset
+Original publication: Mendeley Data - Obaidul Haque and Samiul Alom.
 
 ## 8. Important Notes
-
-This report describes the dataset before preprocessing.
-
-No missing-value imputation, duplicate removal, feature encoding,
-feature scaling, or model training is performed in this phase.
-
-The dataset's Depression column represents the recorded dataset
-label and should not be interpreted as a clinical diagnosis.
+Pre-preprocessing snapshot only. Recorded Depression labels are not clinical diagnoses.

@@ -1,4 +1,4 @@
-# Model Optimization and Additional Analysis Report
+# Model Optimization Report
 
 ## 1. Baseline Model Results
 
@@ -30,17 +30,17 @@
 | ANN           |     0.9866 |      0.9872 |   0.9625 |     0.9747 |    0.9975 |
 | SVM           |     0.9899 |      0.9793 |   0.9833 |     0.9813 |    0.9972 |
 
-## 4. Baseline vs Optimized Models
+## 4. Baseline vs Optimized Comparison
 
-| Model         |   Baseline_F1 |   Optimized_F1 |   F1_Improvement |   Baseline_ROC_AUC |   Optimized_ROC_AUC |
-|:--------------|--------------:|---------------:|-----------------:|-------------------:|--------------------:|
-| Decision Tree |        0.9937 |         0.9958 |           0.0021 |             0.9938 |              0.9958 |
-| KNN           |        0.8989 |         0.9325 |           0.0335 |             0.9786 |              0.9863 |
-| Naive Bayes   |        0.9084 |         0.9084 |           0      |             0.9875 |              0.9875 |
-| ANN           |        0.9682 |         0.9747 |           0.0065 |             0.9951 |              0.9975 |
-| SVM           |        0.9768 |         0.9813 |           0.0044 |             0.9965 |              0.9972 |
+| Model         |   F1_Score_Optimized |   ROC_AUC_Optimized |   F1_Score_Baseline |   ROC_AUC_Baseline |   F1_Improvement |
+|:--------------|---------------------:|--------------------:|--------------------:|-------------------:|-----------------:|
+| Decision Tree |               0.9958 |              0.9958 |              0.9937 |             0.9938 |           0.0021 |
+| KNN           |               0.9325 |              0.9863 |              0.8989 |             0.9786 |           0.0335 |
+| Naive Bayes   |               0.9084 |              0.9875 |              0.9084 |             0.9875 |           0      |
+| ANN           |               0.9747 |              0.9975 |              0.9682 |             0.9951 |           0.0065 |
+| SVM           |               0.9813 |              0.9972 |              0.9768 |             0.9965 |           0.0044 |
 
-## 5. Overfitting Investigation
+## 5. Overfitting Analysis
 
 | Model         |   Training_F1 |   Testing_F1 |   F1_Gap |
 |:--------------|--------------:|-------------:|---------:|
@@ -76,9 +76,3 @@
 | Naive Bayes   |         0.9735 |      0.9571 |          0.8884 |       0.9292 |   0.9084 |              0.9431 |
 | ANN           |         0.9863 |      0.9954 |          0.9872 |       0.9625 |   0.9747 |              0.979  |
 | SVM           |         0.9939 |      0.9923 |          0.9793 |       0.9833 |   0.9813 |              0.9878 |
-
-## 8. Limitations
-
-- Findings describe the supplied dataset and do not establish causation.
-- Feature importance represents predictive contribution, not causality.
-- Results require careful interpretation and independent validation.
