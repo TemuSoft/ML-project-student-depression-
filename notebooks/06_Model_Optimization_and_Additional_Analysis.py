@@ -1,26 +1,17 @@
+# %%
 # (1) Import libraries
+import json
+import time
+import joblib
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-import json
-import time
-import joblib
-
-from pathlib import Path
-
+from scipy.stats import chi2_contingency
 from sklearn.base import clone
-from sklearn.model_selection import (
-    train_test_split,
-    StratifiedKFold,
-    GridSearchCV
-)
-
-from sklearn.compose import ColumnTransformer
+from sklearn.model_selection import StratifiedKFold, GridSearchCV
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
-from sklearn.impute import SimpleImputer
 
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.neighbors import KNeighborsClassifier
@@ -35,108 +26,65 @@ from sklearn.metrics import (
     f1_score,
     roc_auc_score,
     classification_report,
-    confusion_matrix,
-    ConfusionMatrixDisplay,
-    RocCurveDisplay,
+    balanced_accuracy_score
 )
 
 from sklearn.inspection import permutation_importance
 
+from common import (
+    DATA_PATH,
+    OUTPUTS_ROOT,
+    TARGET,
+    TARGET_MAPPING,
+    NUMERIC_FEATURES,
+    CATEGORICAL_FEATURES,
+    RANDOM_STATE,
+    ensure_dirs,
+    load_dataset,
+    split_features_target,
+    get_train_test_split,
+    build_preprocessor
+)
+
 sns.set_theme(style="whitegrid")
 
 
-# (2) COnfigure paths
-PROJECT_DIR = Path("..")
 
-DATA_PATH = PROJECT_DIR / "dataset" / "Student_Depression_Dataset.csv"
-
-OUTPUT_DIR = PROJECT_DIR / "outputs" / "model_optimization"
-
+# %%
+# (2) Configure paths
+OUTPUT_DIR = OUTPUTS_ROOT / "model_optimization"
 MODEL_DIR = OUTPUT_DIR / "models"
 STATISTICS_DIR = OUTPUT_DIR / "statistics"
 VISUALIZATION_DIR = OUTPUT_DIR / "visualizations"
 REPORT_DIR = OUTPUT_DIR / "reports"
 
-for folder in [
-    MODEL_DIR,
-    STATISTICS_DIR,
-    VISUALIZATION_DIR,
-    REPORT_DIR
-]:
-    folder.mkdir(parents=True, exist_ok=True)
+ensure_dirs(MODEL_DIR, STATISTICS_DIR, VISUALIZATION_DIR, REPORT_DIR)
 
-print("Milestone 6 directories configured.")
+print("Optimization directories configured.")
 
+
+
+# %%
 # (3) Load dataset and recreate the same split
-df = pd.read_csv(DATA_PATH)
-
-TARGET = "Depression"
-
-X = df.drop(columns=[TARGET])
-
-y = df[TARGET].map({
-    "No": 0,
-    "Yes": 1
-})
-
-if y.isnull().any():
-    raise ValueError("Unexpected target labels detected.")
-
-numeric_features = [
-    "Age",
-    "Current_semester",
-    "CGPA",
-    "Cost_without_study"
-]
-
-categorical_features = [
-    "Gender",
-    "Family_background",
-    "Relationship_status",
-    "Marital_status",
-    "Living_style",
-    "friend_circle",
-    "Health_condition",
-    "Home_division"
-]
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
-    test_size=0.20,
-    random_state=42,
-    stratify=y
-)
+df = load_dataset(DATA_PATH)
+X, y = split_features_target(df, encode_target=True)
+X_train, X_test, y_train, y_test = get_train_test_split(X, y)
 
 print("Training data:", X_train.shape)
 print("Testing data:", X_test.shape)
 
 
+
+# %%
 # (4) Define preprocessing
-numeric_transformer = Pipeline(steps=[
-    ("imputer", SimpleImputer(strategy="median")),
-    ("scaler", StandardScaler())
-])
-
-categorical_transformer = Pipeline(steps=[
-    ("imputer", SimpleImputer(strategy="most_frequent")),
-    ("encoder", OneHotEncoder(handle_unknown="ignore"))
-])
-
-preprocessor = ColumnTransformer(
-    transformers=[
-        ("numeric", numeric_transformer, numeric_features),
-        ("categorical", categorical_transformer, categorical_features)
-    ],
-    sparse_threshold=0
-)
+preprocessor = build_preprocessor(sparse_threshold=0)
 
 print("Preprocessing pipeline ready.")
 
 
 # What is hyperparameter tuning?
 # A machine learning algorithm has settings that control how it learns. These are called hyperparameters.
-
+#
 # For example:
 # - Decision Tree: maximum tree depth.
 # - KNN: number of nearest neighbors.
@@ -144,10 +92,12 @@ print("Preprocessing pipeline ready.")
 # - ANN: hidden-layer structure and learning rate.
 # - SVM: regularization parameter and kernel coefficient.
 # We will use GridSearchCV to test combinations of these settings through stratified five-fold cross-validation.
-
+#
 # Our primary tuning metric will be positive-class F1-score. We will also record precision, recall, and ROC-AUC.
 
 
+
+# %%
 # (5) Define parameter grids
 parameter_grids = {
     "Decision Tree": {
@@ -188,10 +138,12 @@ parameter_grids = {
 }
 
 
+
+# %%
 # (6) Define model estimators
 classifiers = {
     "Decision Tree": DecisionTreeClassifier(
-        random_state=42
+        random_state=RANDOM_STATE
     ),
 
     "KNN": KNeighborsClassifier(),
@@ -201,24 +153,26 @@ classifiers = {
     "ANN": MLPClassifier(
         max_iter=1200,
         early_stopping=True,
-        random_state=42
+        random_state=RANDOM_STATE
     ),
 
     "SVM": SVC(
         probability=True,
-        random_state=42
+        random_state=RANDOM_STATE
     )
 }
 
 cv_strategy = StratifiedKFold(
     n_splits=5,
     shuffle=True,
-    random_state=42
+    random_state=RANDOM_STATE
 )
 
 print("Models and cross-validation strategy configured.")
 
 
+
+# %%
 # (7) Execute hyperparameter tuning
 # This cell may take some time, particularly for ANN and SVM.
 optimized_models = {}
@@ -252,9 +206,7 @@ for model_name, classifier in classifiers.items():
     )
 
     start_time = time.time()
-
     grid_search.fit(X_train, y_train)
-
     elapsed_time = time.time() - start_time
 
     optimized_models[model_name] = grid_search.best_estimator_
@@ -277,7 +229,6 @@ for model_name, classifier in classifiers.items():
 
     print("Best parameters:")
     print(grid_search.best_params_)
-
     print("Best cross-validation F1:", grid_search.best_score_)
     print("Tuning time:", round(elapsed_time, 2), "seconds")
 
@@ -286,6 +237,8 @@ tuning_df = pd.DataFrame(tuning_results)
 display(tuning_df)
 
 
+
+# %%
 # (8) Save tuning results and optimized models
 tuning_df.to_csv(
     STATISTICS_DIR / "hyperparameter_tuning_results.csv",
@@ -293,20 +246,14 @@ tuning_df.to_csv(
 )
 
 for model_name, model in optimized_models.items():
-
     filename = model_name.lower().replace(" ", "_") + "_optimized.joblib"
-
-    joblib.dump(
-        model,
-        MODEL_DIR / filename
-    )
+    joblib.dump(model, MODEL_DIR / filename)
 
 with open(
     REPORT_DIR / "best_hyperparameters.json",
     "w",
     encoding="utf-8"
 ) as file:
-
     json.dump(
         {
             row["Model"]: row["Best_Parameters"]
@@ -319,19 +266,20 @@ with open(
 print("Optimized models and tuning results saved.")
 
 
+
+# %%
 # Evaluate the optimized models
+
+# %%
 # (9) Calculate final test metrics
 # The optimized model has been selected using training data and cross-validation. Now we evaluate it on the untouched test set.
 optimized_predictions = pd.DataFrame(index=X_test.index)
-
 optimized_probabilities = pd.DataFrame(index=X_test.index)
-
 optimized_results = []
 
 for model_name, model in optimized_models.items():
 
     y_pred = model.predict(X_test)
-
     y_prob = model.predict_proba(X_test)[:, 1]
 
     optimized_predictions[model_name] = y_pred
@@ -339,24 +287,11 @@ for model_name, model in optimized_models.items():
 
     optimized_results.append({
         "Model": model_name,
-
         "Accuracy": accuracy_score(y_test, y_pred),
-
-        "Precision": precision_score(
-            y_test, y_pred, zero_division=0
-        ),
-
-        "Recall": recall_score(
-            y_test, y_pred, zero_division=0
-        ),
-
-        "F1_Score": f1_score(
-            y_test, y_pred, zero_division=0
-        ),
-
-        "ROC_AUC": roc_auc_score(
-            y_test, y_prob
-        )
+        "Precision": precision_score(y_test, y_pred, zero_division=0),
+        "Recall": recall_score(y_test, y_pred, zero_division=0),
+        "F1_Score": f1_score(y_test, y_pred, zero_division=0),
+        "ROC_AUC": roc_auc_score(y_test, y_prob)
     })
 
 optimized_evaluation = pd.DataFrame(optimized_results)
@@ -369,11 +304,12 @@ optimized_evaluation.to_csv(
 )
 
 
+
+# %%
 # (10) Compare baseline and optimized models
-# Load baseline results form milestones 5
+# Load baseline results from milestone 5
 BASELINE_PATH = (
-    PROJECT_DIR
-    / "outputs"
+    OUTPUTS_ROOT
     / "model_evaluation"
     / "statistics"
     / "model_evaluation_metrics.csv"
@@ -395,18 +331,12 @@ for model_name in optimized_evaluation["Model"]:
 
     comparison.append({
         "Model": model_name,
-
         "Baseline_F1": baseline_row["F1_Score"],
-
         "Optimized_F1": optimized_row["F1_Score"],
-
         "F1_Improvement": (
-            optimized_row["F1_Score"]
-            - baseline_row["F1_Score"]
+            optimized_row["F1_Score"] - baseline_row["F1_Score"]
         ),
-
         "Baseline_ROC_AUC": baseline_row["ROC_AUC"],
-
         "Optimized_ROC_AUC": optimized_row["ROC_AUC"]
     })
 
@@ -419,11 +349,15 @@ comparison_df.to_csv(
     index=False
 )
 
-#  A positive F1 improvement means the optimized version performed better on the test set than its baseline version. A negative value means its test F1-score decreased.
+# A positive F1 improvement means the optimized version performed better on the test set than its baseline version. A negative value means its test F1-score decreased.
 
 
+
+# %%
 # Investigate overfitting and possible leakage
 # This is especially important because the baseline Decision Tree achieved 99.66% accuracy.
+
+# %%
 # (11) Compare training and testing performance
 overfitting_results = []
 
@@ -432,17 +366,8 @@ for model_name, model in optimized_models.items():
     train_predictions = model.predict(X_train)
     test_predictions = model.predict(X_test)
 
-    train_f1 = f1_score(
-        y_train,
-        train_predictions,
-        zero_division=0
-    )
-
-    test_f1 = f1_score(
-        y_test,
-        test_predictions,
-        zero_division=0
-    )
+    train_f1 = f1_score(y_train, train_predictions, zero_division=0)
+    test_f1 = f1_score(y_test, test_predictions, zero_division=0)
 
     overfitting_results.append({
         "Model": model_name,
@@ -467,24 +392,19 @@ overfitting_df.to_csv(
 
 
 
-# (12) Investigate features with string target relationships
+# %%
+# (12) Investigate features with strong target relationships
 # We will examine how much the target distribution varies across each categorical feature and how strongly each numerical feature is associated with the binary target.
 association_results = []
 
-for column in categorical_features:
+for column in CATEGORICAL_FEATURES:
 
-    table = pd.crosstab(
-        df[column],
-        df[TARGET]
-    )
+    table = pd.crosstab(df[column], df[TARGET])
 
     # Cramér's V
-    from scipy.stats import chi2_contingency
-
     chi2 = chi2_contingency(table)[0]
     n = table.to_numpy().sum()
     r, k = table.shape
-
     denominator = min(r - 1, k - 1)
 
     cramers_v = (
@@ -498,11 +418,9 @@ for column in categorical_features:
         "Value": cramers_v
     })
 
-for column in numeric_features:
+for column in NUMERIC_FEATURES:
 
-    correlation = df[column].corr(
-        df[TARGET].map({"No": 0, "Yes": 1})
-    )
+    correlation = df[column].corr(df[TARGET].map(TARGET_MAPPING))
 
     association_results.append({
         "Feature": column,
@@ -523,13 +441,14 @@ association_df.to_csv(
 
 
 
+# %%
 # Feature importance and interpretation
 # We want to understand which input features contribute most to the model's predictions.
-
 # For this, we will use permutation importance. It measures how much a model's performance changes when the values of one feature are shuffled.
-
 # We will use the model with the highest cross-validation F1-score, rather than automatically selecting the Decision Tree.
 
+
+# %%
 # (13) Select the best cross-validation model
 best_model_name = tuning_df.loc[
     tuning_df["Best_CV_F1"].idxmax(),
@@ -541,6 +460,8 @@ best_model = optimized_models[best_model_name]
 print("Best model based on cross-validation:", best_model_name)
 
 
+
+# %%
 # (14) Calculate permutation importance
 importance_result = permutation_importance(
     best_model,
@@ -548,7 +469,7 @@ importance_result = permutation_importance(
     y_test,
     scoring="f1",
     n_repeats=10,
-    random_state=42,
+    random_state=RANDOM_STATE,
     n_jobs=-1
 )
 
@@ -556,9 +477,7 @@ importance_df = pd.DataFrame({
     "Feature": X_test.columns,
     "Importance_Mean": importance_result.importances_mean,
     "Importance_Std": importance_result.importances_std
-})
-
-importance_df = importance_df.sort_values(
+}).sort_values(
     "Importance_Mean",
     ascending=False
 )
@@ -571,7 +490,9 @@ importance_df.to_csv(
 )
 
 
-# (15) Visualize features importance
+
+# %%
+# (15) Visualize feature importance
 fig, ax = plt.subplots(figsize=(10, 6))
 
 sns.barplot(
@@ -581,10 +502,7 @@ sns.barplot(
     ax=ax
 )
 
-ax.set_title(
-    f"Permutation Feature Importance - {best_model_name}"
-)
-
+ax.set_title(f"Permutation Feature Importance - {best_model_name}")
 ax.set_xlabel("Mean Reduction in F1-score")
 ax.set_ylabel("Feature")
 
@@ -606,18 +524,18 @@ plt.close(fig)
 # This is predictive importance, not evidence that a feature causes the target outcome.
 
 
+
+# %%
 # Class imbalance investigation
 # Our target distribution is:
 # - No: 73.07%
 # - Yes: 26.93%
 # This means the dataset is imbalanced.
-
 # We will investigate whether the models identify the minority class adequately.
 
 
-# (16) Compare class-specific performance 
-from sklearn.metrics import balanced_accuracy_score
-
+# %%
+# (16) Compare class-specific performance
 class_performance = []
 
 for model_name, model in optimized_models.items():
@@ -638,9 +556,7 @@ for model_name, model in optimized_models.items():
         "Yes_Precision": report["1"]["precision"],
         "Yes_Recall": report["1"]["recall"],
         "Yes_F1": report["1"]["f1-score"],
-        "Balanced_Accuracy": balanced_accuracy_score(
-            y_test, predicted
-        )
+        "Balanced_Accuracy": balanced_accuracy_score(y_test, predicted)
     })
 
 class_performance_df = pd.DataFrame(class_performance)
@@ -653,6 +569,8 @@ class_performance_df.to_csv(
 )
 
 
+
+# %%
 # (17) Visualize positive-class recall
 fig, ax = plt.subplots(figsize=(9, 5))
 
@@ -683,17 +601,20 @@ plt.show()
 plt.close(fig)
 
 # We already tested class_weight="balanced" as part of the Decision Tree and SVM searches. The comparison above helps us see whether the optimized models are identifying the Yes class effectively.
-
 # We will not automatically apply SMOTE or remove observations. Those techniques should only be introduced if the results justify them, and any resampling must occur within training folds only.
 
 
-# (28) Automated summary report
 
-report_path = REPORT_DIR / "milestone_6_report.md"
+# %%
+# Generate the optimization report
+
+# %%
+# (18) Automated summary report
+report_path = REPORT_DIR / "model_optimization_report.md"
 
 with open(report_path, "w", encoding="utf-8") as file:
 
-    file.write("# Milestone 6: Model Optimization and Additional Analysis\n\n")
+    file.write("# Model Optimization and Additional Analysis Report\n\n")
 
     file.write("## 1. Baseline Model Results\n\n")
     file.write(baseline_df.round(4).to_markdown(index=False))
@@ -712,37 +633,25 @@ with open(report_path, "w", encoding="utf-8") as file:
     )
 
     file.write("\n\n## 3. Optimized Model Results\n\n")
-    file.write(
-        optimized_evaluation.round(4).to_markdown(index=False)
-    )
+    file.write(optimized_evaluation.round(4).to_markdown(index=False))
 
     file.write("\n\n## 4. Baseline vs Optimized Models\n\n")
-    file.write(
-        comparison_df.round(4).to_markdown(index=False)
-    )
+    file.write(comparison_df.round(4).to_markdown(index=False))
 
     file.write("\n\n## 5. Overfitting Investigation\n\n")
-    file.write(
-        overfitting_df.round(4).to_markdown(index=False)
-    )
+    file.write(overfitting_df.round(4).to_markdown(index=False))
 
     file.write("\n\n## 6. Feature Importance\n\n")
-    file.write(
-        importance_df.round(4).to_markdown(index=False)
-    )
+    file.write(importance_df.round(4).to_markdown(index=False))
 
     file.write("\n\n## 7. Class-Specific Performance\n\n")
-    file.write(
-        class_performance_df.round(4).to_markdown(index=False)
-    )
+    file.write(class_performance_df.round(4).to_markdown(index=False))
 
-    file.write("\n\n## 10. Limitations\n\n")
+    file.write("\n\n## 8. Limitations\n\n")
     file.write(
         "- Findings describe the supplied dataset and do not establish causation.\n"
-        "- Clustering was performed without using the target variable.\n"
-        "- Hierarchical clustering used a sample of training observations.\n"
         "- Feature importance represents predictive contribution, not causality.\n"
         "- Results require careful interpretation and independent validation.\n"
     )
 
-print("Milestone 6 report generated:", report_path)
+print("Optimization report generated:", report_path)

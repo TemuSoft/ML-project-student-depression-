@@ -1,4 +1,4 @@
-# Milestone 6: Model Optimization and Additional Analysis
+# Model Optimization and Additional Analysis Report
 
 ## 1. Baseline Model Results
 
@@ -77,10 +77,8 @@
 | ANN           |         0.9863 |      0.9954 |          0.9872 |       0.9625 |   0.9747 |              0.979  |
 | SVM           |         0.9939 |      0.9923 |          0.9793 |       0.9833 |   0.9813 |              0.9878 |
 
-## 10. Limitations
+## 8. Limitations
 
 - Findings describe the supplied dataset and do not establish causation.
-- Clustering was performed without using the target variable.
-- Hierarchical clustering used a sample of training observations.
 - Feature importance represents predictive contribution, not causality.
 - Results require careful interpretation and independent validation.

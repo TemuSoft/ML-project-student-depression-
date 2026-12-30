@@ -1,37 +1,35 @@
+# %%
 # Import libraries and configure paths
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-from pathlib import Path
 from datetime import datetime
+from common import (
+    DATA_PATH,
+    OUTPUTS_ROOT,
+    TARGET,
+    ensure_dirs,
+    load_dataset
+)
 
 # Project configuration
-DATA_PATH = Path("../dataset/Student_Depression_Dataset.csv")
-
-OUTPUT_DIR = Path("../outputs/dataset_understanding")
+OUTPUT_DIR = OUTPUTS_ROOT / "dataset_understanding"
 REPORT_DIR = OUTPUT_DIR / "reports"
 STATS_DIR = OUTPUT_DIR / "statistics"
 PLOT_DIR = OUTPUT_DIR / "visualizations"
 DICT_DIR = OUTPUT_DIR / "data_dictionary"
 
 # Create output directories automatically
-for folder in [REPORT_DIR, STATS_DIR, PLOT_DIR, DICT_DIR]:
-    folder.mkdir(parents=True, exist_ok=True)
+ensure_dirs(REPORT_DIR, STATS_DIR, PLOT_DIR, DICT_DIR)
 
 sns.set_theme(style="whitegrid")
 
 print("Project environment initialized successfully.")
 
 # Load the dataset
-if not DATA_PATH.exists():
-    raise FileNotFoundError(
-        f"Dataset not found: {DATA_PATH}\n"
-        "Please place the downloaded CSV in the dataset folder."
-    )
-
-df = pd.read_csv(DATA_PATH)
+df = load_dataset(DATA_PATH)
 
 print("Dataset loaded successfully.")
 print("-" * 50)
@@ -42,6 +40,8 @@ print("Number of columns:", df.shape[1])
 display(df.head())
 
 
+
+# %%
 # Generate dataset overview
 print("DATASET INFORMATION")
 print("=" * 60)
@@ -64,7 +64,9 @@ print("\nMemory Usage:")
 print(df.memory_usage(deep=True).sum() / 1024, "KB")
 
 
-# Genrate data dictionary
+
+# %%
+# Generate data dictionary
 descriptions = {
     "Gender": "Gender of the respondent",
     "Age": "Age of the student in years",
@@ -99,7 +101,7 @@ dictionary = pd.DataFrame({
 })
 
 dictionary["Role"] = dictionary["Column"].apply(
-    lambda x: "Target" if x == "Depression" else "Independent Variable"
+    lambda x: "Target" if x == TARGET else "Independent Variable"
 )
 
 display(dictionary)
@@ -110,6 +112,8 @@ dictionary.to_csv(
 )
 
 
+
+# %%
 # Numerical statistical analysis
 numeric_df = df.select_dtypes(include=np.number)
 
@@ -127,6 +131,8 @@ numeric_statistics.to_csv(
 )
 
 
+
+# %%
 # Missing value analysis
 missing_analysis = pd.DataFrame({
     "Missing_Count": df.isna().sum(),
@@ -156,6 +162,7 @@ sns.barplot(
 plt.title("Missing Values by Column")
 plt.ylabel("Missing Percentage (%)")
 plt.xlabel("Dataset Columns")
+plt.ylim(0, max(5, missing_analysis["Missing_Percentage"].max() * 1.1))
 plt.xticks(rotation=45, ha="right")
 plt.tight_layout()
 
@@ -163,6 +170,8 @@ plt.savefig(PLOT_DIR / "missing_values.png", dpi=300)
 plt.show()
 
 
+
+# %%
 # Duplicate record analysis
 duplicate_count = df.duplicated().sum()
 duplicate_percentage = duplicate_count / len(df) * 100
@@ -174,7 +183,9 @@ print("Duplicate percentage:", round(duplicate_percentage, 2), "%")
 print("\nDuplicate analysis completed.")
 
 
-# Categorial features analysis
+
+# %%
+# Categorical features analysis
 categorical_columns = df.select_dtypes(
     include=["object", "string", "category", "bool"]
 ).columns.tolist()
@@ -212,18 +223,18 @@ for column in categorical_columns:
     )
 
     plt.show()
-    
-    
-    # Target variable analysis
-    target = "Depression"
 
-if target not in df.columns:
-    raise ValueError("Target variable 'Depression' was not found.")
 
-target_counts = df[target].value_counts(dropna=False)
+
+# %%
+# Target variable analysis
+if TARGET not in df.columns:
+    raise ValueError(f"Target variable '{TARGET}' was not found.")
+
+target_counts = df[TARGET].value_counts(dropna=False)
 
 target_percentages = (
-    df[target].value_counts(normalize=True, dropna=False) * 100
+    df[TARGET].value_counts(normalize=True, dropna=False) * 100
 )
 
 target_summary = pd.DataFrame({
@@ -241,8 +252,8 @@ plt.figure(figsize=(7, 5))
 
 sns.countplot(
     data=df,
-    x=target,
-    order=df[target].value_counts().index
+    x=TARGET,
+    order=df[TARGET].value_counts().index
 )
 
 plt.title("Distribution of Depression Target Variable")
@@ -258,6 +269,8 @@ plt.savefig(
 plt.show()
 
 
+
+# %%
 # Numerical distribution visualization
 for column in numeric_df.columns:
 
@@ -282,10 +295,12 @@ for column in numeric_df.columns:
     )
 
     plt.show()
-    
-    
-    # Correlation analysis
-    correlation = numeric_df.corr()
+
+
+
+# %%
+# Correlation analysis
+correlation = numeric_df.corr()
 
 plt.figure(figsize=(12, 8))
 
@@ -313,6 +328,7 @@ correlation.to_csv(
 
 
 
+# %%
 # Generate an automated summary report
 report = f"""
 # Student Depression Dataset
@@ -331,7 +347,7 @@ Generated: {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
 
 ## 2. Target Variable
 
-Target variable: Depression
+Target variable: {TARGET}
 
 {target_summary.to_markdown()}
 
@@ -375,11 +391,7 @@ with open(
     "w",
     encoding="utf-8"
 ) as file:
-
     file.write(report)
 
 print("Dataset understanding report generated successfully.")
 print("Output location:", REPORT_DIR)
-
-
-

@@ -1,14 +1,10 @@
+# %%
 # (1) Import libraries
+import json
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
-
-import joblib
-import time
-import json
-
-from pathlib import Path
 
 from sklearn.metrics import (
     accuracy_score,
@@ -21,33 +17,29 @@ from sklearn.metrics import (
     roc_curve
 )
 
+from common import OUTPUTS_ROOT, ensure_dirs
+
 sns.set_theme(style="whitegrid")
 
 
+
+# %%
 # (2) Configure project paths
-PROJECT_DIR = Path("..")
-
-OUTPUT_DIR = PROJECT_DIR / "outputs" / "model_development"
-
-MODEL_DIR = OUTPUT_DIR / "models"
+OUTPUT_DIR = OUTPUTS_ROOT / "model_development"
 STATISTICS_DIR = OUTPUT_DIR / "statistics"
 
-EVALUATION_DIR = PROJECT_DIR / "outputs" / "model_evaluation"
-
+EVALUATION_DIR = OUTPUTS_ROOT / "model_evaluation"
 REPORT_DIR = EVALUATION_DIR / "reports"
 VISUALIZATION_DIR = EVALUATION_DIR / "visualizations"
 STATISTICS_OUTPUT = EVALUATION_DIR / "statistics"
 
-for folder in [
-    REPORT_DIR,
-    VISUALIZATION_DIR,
-    STATISTICS_OUTPUT
-]:
-    folder.mkdir(parents=True, exist_ok=True)
+ensure_dirs(REPORT_DIR, VISUALIZATION_DIR, STATISTICS_OUTPUT)
 
 print("Evaluation environment configured.")
 
 
+
+# %%
 # (3) Load predictions and probabilities
 predictions = pd.read_csv(
     STATISTICS_DIR / "model_predictions.csv",
@@ -65,6 +57,8 @@ print("Probabilities shape:", probabilities.shape)
 display(predictions.head())
 
 
+
+# %%
 # (4) Load training summary
 training_summary = pd.read_csv(
     STATISTICS_DIR / "training_summary.csv"
@@ -73,6 +67,8 @@ training_summary = pd.read_csv(
 display(training_summary)
 
 
+
+# %%
 # (5) Calculate evaluation metrics
 actual = predictions["Actual"]
 
@@ -92,37 +88,22 @@ for model_name in model_names:
 
     results = {
         "Model": model_name,
-
-        "Accuracy": accuracy_score(
-            actual, predicted
-        ),
-
+        "Accuracy": accuracy_score(actual, predicted),
         "Precision": precision_score(
-            actual, predicted,
-            pos_label=1,
-            zero_division=0
+            actual, predicted, pos_label=1, zero_division=0
         ),
-
         "Recall": recall_score(
-            actual, predicted,
-            pos_label=1,
-            zero_division=0
+            actual, predicted, pos_label=1, zero_division=0
         ),
-
         "F1_Score": f1_score(
-            actual, predicted,
-            pos_label=1,
-            zero_division=0
+            actual, predicted, pos_label=1, zero_division=0
         )
     }
 
     if model_name in probabilities.columns:
-
         results["ROC_AUC"] = roc_auc_score(
-            actual,
-            probabilities[model_name]
+            actual, probabilities[model_name]
         )
-
     else:
         results["ROC_AUC"] = np.nan
 
@@ -130,9 +111,7 @@ for model_name in model_names:
 
 evaluation_df = pd.DataFrame(evaluation_results)
 
-display(
-    evaluation_df.round(4)
-)
+display(evaluation_df.round(4))
 
 # Metric interpretation
 # - Accuracy: overall correct predictions.
@@ -141,7 +120,10 @@ display(
 # - F1-score: balance between precision and recall.
 # - ROC-AUC: how well the model separates the two classes across classification thresholds.
 
-# (6) Save evlaution results
+
+
+# %%
+# (6) Save evaluation results
 evaluation_df.to_csv(
     STATISTICS_OUTPUT / "model_evaluation_metrics.csv",
     index=False
@@ -150,26 +132,25 @@ evaluation_df.to_csv(
 print("Evaluation metrics saved.")
 
 
+
+# %%
 # (7) Classification reports
+reports = {}
+
 for model_name in model_names:
 
     print("\n" + "=" * 60)
     print(f"CLASSIFICATION REPORT: {model_name}")
     print("=" * 60)
 
-    report = classification_report(
-        actual,
-        predictions[model_name],
-        target_names=["No", "Yes"],
-        zero_division=0
+    print(
+        classification_report(
+            actual,
+            predictions[model_name],
+            target_names=["No", "Yes"],
+            zero_division=0
+        )
     )
-
-    print(report)
-
-# Save the repors
-reports = {}
-
-for model_name in model_names:
 
     reports[model_name] = classification_report(
         actual,
@@ -184,13 +165,14 @@ with open(
     "w",
     encoding="utf-8"
 ) as file:
-
     json.dump(reports, file, indent=4)
 
 print("Classification reports saved.")
 
 
-# (8) Confusion materics
+
+# %%
+# (8) Confusion matrices
 for model_name in model_names:
 
     cm = confusion_matrix(
@@ -216,22 +198,16 @@ for model_name in model_names:
 
     plt.tight_layout()
 
-    filename = (
-        model_name.lower().replace(" ", "_")
-        + "_confusion_matrix.png"
-    )
-
-    plt.savefig(
-        VISUALIZATION_DIR / filename,
-        dpi=300
-    )
-
+    filename = model_name.lower().replace(" ", "_") + "_confusion_matrix.png"
+    plt.savefig(VISUALIZATION_DIR / filename, dpi=300)
     plt.show()
 
-#  Important interpretation: False negatives are actual Yes observations predicted as No. In this academic task, we should pay attention to them when interpreting recall. This is a prediction exercise, not a system for making decisions about individual students.
+# Important interpretation: False negatives are actual Yes observations predicted as No. In this academic task, we should pay attention to them when interpreting recall. This is a prediction exercise, not a system for making decisions about individual students.
 
 
-# (9) Compare evaluuation metrics visually
+
+# %%
+# (9) Compare evaluation metrics visually
 metrics_to_plot = [
     "Accuracy",
     "Precision",
@@ -256,9 +232,7 @@ for metric in metrics_to_plot:
     plt.xlabel("Machine Learning Algorithm")
     plt.ylabel(metric)
     plt.ylim(0, 1)
-
     plt.xticks(rotation=20)
-
     plt.tight_layout()
 
     plt.savefig(
@@ -267,10 +241,12 @@ for metric in metrics_to_plot:
     )
 
     plt.show()
-#  These charts make it easier to identify differences between the five models.
+# These charts make it easier to identify differences between the five models.
 
 
-# (10) ROC cureves
+
+# %%
+# (10) ROC curves
 plt.figure(figsize=(9, 7))
 
 for model_name in model_names:
@@ -315,9 +291,11 @@ plt.savefig(
 
 plt.show()
 
-#  A higher ROC-AUC generally indicates better class separation, but it does not guarantee that the model performs well at the default classification threshold.
+# A higher ROC-AUC generally indicates better class separation, but it does not guarantee that the model performs well at the default classification threshold.
 
 
+
+# %%
 # (11) Compare training time
 time_comparison = training_summary[
     ["Model", "Training_Time_Seconds"]
@@ -339,7 +317,6 @@ plt.title("Training Time Comparison")
 plt.xlabel("Model")
 plt.ylabel("Training Time (Seconds)")
 plt.xticks(rotation=20)
-
 plt.tight_layout()
 
 plt.savefig(
@@ -349,11 +326,13 @@ plt.savefig(
 
 plt.show()
 
-#  Training time can be useful when discussing computational efficiency. It is hardware-dependent, so it should not be treated as a universal performance measure.
+# Training time can be useful when discussing computational efficiency. It is hardware-dependent, so it should not be treated as a universal performance measure.
 
 
+
+# %%
 # (12) Generate model ranking
-#  We will initially rank models by F1-score for the positive class, while also showing recall and ROC-AUC.
+# We will initially rank models by F1-score for the positive class, while also showing recall and ROC-AUC.
 ranking = evaluation_df.sort_values(
     by=["F1_Score", "Recall", "ROC_AUC"],
     ascending=False,
@@ -376,7 +355,9 @@ ranking.to_csv(
 # This is a provisional ranking, not a final declaration of the best model. We must consider the project's evaluation priorities and the trade-off between precision and recall.
 
 
-# (13) Automated evaluation report 
+
+# %%
+# (13) Automated evaluation report
 report_path = REPORT_DIR / "model_evaluation_report.md"
 
 with open(report_path, "w", encoding="utf-8") as file:
@@ -418,5 +399,3 @@ with open(report_path, "w", encoding="utf-8") as file:
     )
 
 print("Evaluation report generated:", report_path)
-
-

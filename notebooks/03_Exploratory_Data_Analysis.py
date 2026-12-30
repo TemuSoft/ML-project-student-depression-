@@ -1,10 +1,18 @@
+# %%
 # (1) Import libraries and configure paths
 import pandas as pd
-import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-from pathlib import Path
+from common import (
+    DATA_PATH,
+    OUTPUTS_ROOT,
+    TARGET,
+    NUMERIC_FEATURES,
+    CATEGORICAL_FEATURES,
+    ensure_dirs,
+    load_dataset
+)
 
 pd.set_option("display.max_columns", None)
 pd.set_option("display.max_rows", 100)
@@ -12,61 +20,38 @@ pd.set_option("display.max_rows", 100)
 sns.set_theme(style="whitegrid")
 
 # Project directories
-PROJECT_DIR = Path("..")
-
-DATA_PATH = PROJECT_DIR / "dataset" / "Student_Depression_Dataset.csv"
-
-OUTPUT_DIR = PROJECT_DIR / "outputs" / "exploratory_data_analysis"
-
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-(OUTPUT_DIR / "reports").mkdir(exist_ok=True)
-(OUTPUT_DIR / "statistics").mkdir(exist_ok=True)
-(OUTPUT_DIR / "visualizations").mkdir(exist_ok=True)
+OUTPUT_DIR = OUTPUTS_ROOT / "exploratory_data_analysis"
+ensure_dirs(
+    OUTPUT_DIR / "reports",
+    OUTPUT_DIR / "statistics",
+    OUTPUT_DIR / "visualizations"
+)
 
 print("EDA environment configured successfully.")
 
 
+
+# %%
 # (2) Load and inspect the dataset
-df = pd.read_csv(DATA_PATH)
-
-TARGET = "Depression"
-
-numeric_features = [
-    "Age",
-    "Current_semester",
-    "CGPA",
-    "Cost_without_study"
-]
-
-categorical_features = [
-    "Gender",
-    "Family_background",
-    "Relationship_status",
-    "Marital_status",
-    "Living_style",
-    "friend_circle",
-    "Health_condition",
-    "Home_division"
-]
+df = load_dataset(DATA_PATH)
 
 print("Dataset shape:", df.shape)
 
 display(df.head())
 
 print("\nNumerical features:")
-print(numeric_features)
+print(NUMERIC_FEATURES)
 
 print("\nCategorical features:")
-print(categorical_features)
+print(CATEGORICAL_FEATURES)
 
 
+
+# %%
 # (3) Numerical descriptive statistics
-numerical_summary = df[numeric_features].describe().T
-
-numerical_summary["median"] = df[numeric_features].median()
-
-numerical_summary["variance"] = df[numeric_features].var()
+numerical_summary = df[NUMERIC_FEATURES].describe().T
+numerical_summary["median"] = df[NUMERIC_FEATURES].median()
+numerical_summary["variance"] = df[NUMERIC_FEATURES].var()
 
 display(numerical_summary)
 
@@ -75,6 +60,8 @@ numerical_summary.to_csv(
 )
 
 
+
+# %%
 # (4) Target variable distribution
 target_counts = df[TARGET].value_counts()
 
@@ -119,8 +106,11 @@ plt.savefig(
 
 plt.show()
 
+
+
+# %%
 # (5) Distribution of categorical variables
-for column in categorical_features:
+for column in CATEGORICAL_FEATURES:
 
     plt.figure(figsize=(9, 5))
 
@@ -151,8 +141,10 @@ for column in categorical_features:
     plt.show()
 
 
+
+# %%
 # (6) Distribution of numerical variables
-for column in numeric_features:
+for column in NUMERIC_FEATURES:
 
     plt.figure(figsize=(8, 5))
 
@@ -201,8 +193,10 @@ plt.savefig(
 plt.show()
 
 
+
+# %%
 # (7) Categorical features versus target
-for column in categorical_features:
+for column in CATEGORICAL_FEATURES:
 
     cross_tab = pd.crosstab(
         df[column],
@@ -237,18 +231,18 @@ for column in categorical_features:
     plt.show()
 
 # How to interpret these charts:
-
 # Suppose a category has:
 # - 60% No
 # - 40% Yes
 # This means that 40% of the observations in that category have the recorded Yes label.
-
 # It does not mean that belonging to that category causes depression.
-
 # Also, inspect the number of records in each category. A high percentage from a very small group can be misleading.
 
+
+
+# %%
 # (8) Numerical features versus target
-for column in numeric_features:
+for column in NUMERIC_FEATURES:
 
     plt.figure(figsize=(8, 5))
 
@@ -280,8 +274,11 @@ for column in numeric_features:
 # - Are there extreme observations?
 # - Do the two groups overlap substantially?
 
+
+
+# %%
 # (9) Numerical feature correlation
-correlation_matrix = df[numeric_features].corr()
+correlation_matrix = df[NUMERIC_FEATURES].corr()
 
 display(correlation_matrix.round(3))
 
@@ -311,8 +308,10 @@ plt.savefig(
 plt.show()
 
 
+
+# %%
 # (10) Numerical group comparison
-group_summary = df.groupby(TARGET)[numeric_features].agg(
+group_summary = df.groupby(TARGET)[NUMERIC_FEATURES].agg(
     ["mean", "median", "std", "min", "max"]
 )
 
@@ -322,6 +321,9 @@ group_summary.to_csv(
     OUTPUT_DIR / "statistics" / "numerical_comparison_by_depression.csv"
 )
 
+
+
+# %%
 # (11) Examine relationship status and marital status together
 relationship_marital = pd.crosstab(
     df["Relationship_status"],
@@ -354,11 +356,12 @@ plt.savefig(
 plt.show()
 
 
+
+# %%
 # (12) Generate an automated EDA report
 report_path = OUTPUT_DIR / "reports" / "eda_summary_report.md"
 
 target_table = target_summary.to_markdown()
-
 numeric_table = numerical_summary.round(3).to_markdown()
 
 with open(report_path, "w", encoding="utf-8") as file:
@@ -368,8 +371,8 @@ with open(report_path, "w", encoding="utf-8") as file:
     file.write("## 1. Dataset Overview\n\n")
     file.write(f"- Total records: {df.shape[0]}\n")
     file.write(f"- Total columns: {df.shape[1]}\n")
-    file.write(f"- Numerical features: {len(numeric_features)}\n")
-    file.write(f"- Categorical features: {len(categorical_features)}\n")
+    file.write(f"- Numerical features: {len(NUMERIC_FEATURES)}\n")
+    file.write(f"- Categorical features: {len(CATEGORICAL_FEATURES)}\n")
     file.write(f"- Target variable: {TARGET}\n\n")
 
     file.write("## 2. Target Distribution\n\n")
@@ -380,7 +383,7 @@ with open(report_path, "w", encoding="utf-8") as file:
 
     file.write("## 4. Categorical Features\n\n")
 
-    for column in categorical_features:
+    for column in CATEGORICAL_FEATURES:
         file.write(f"### {column}\n\n")
         file.write(df[column].value_counts().to_markdown())
         file.write("\n\n")
@@ -395,4 +398,3 @@ with open(report_path, "w", encoding="utf-8") as file:
     )
 
 print("EDA report generated:", report_path)
-

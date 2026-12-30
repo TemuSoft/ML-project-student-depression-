@@ -1,6 +1,0 @@
-Model,Training_Time_Seconds,Training_Samples,Testing_Samples,Status
-Decision Tree,0.048,3571,893,Successfully trained
-KNN,0.026,3571,893,Successfully trained
-Naive Bayes,0.026,3571,893,Successfully trained
-ANN,0.349,3571,893,Successfully trained
-SVM,0.823,3571,893,Successfully trained
